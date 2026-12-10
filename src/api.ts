@@ -568,8 +568,12 @@ export function clearAllData() {
  * BACKEND_API_URL environment variable (see scripts/set-backend-url.mjs).
  */
 export const OTP_API = (meta('otp-api') ?? 'http://127.0.0.1:8000').replace(/\/+$/, '');
-/** Sent on every backend request so an ngrok free-tier tunnel answers with the API, not its warning page. */
-const BACKEND_HEADERS: Record<string, string> = { 'ngrok-skip-browser-warning': 'true' };
+/**
+ * Sent on backend requests only when the backend is an ngrok tunnel, so its free tier answers with the
+ * API instead of its warning page. The real server (api.mithrenagro.com) refuses unknown headers in its
+ * CORS check, so nothing extra is sent there.
+ */
+const BACKEND_HEADERS: Record<string, string> = /ngrok/i.test(OTP_API) ? { 'ngrok-skip-browser-warning': 'true' } : {};
 
 /** POST /api/v1/auth/{email|phone}-otp/{send|verify}: the backend emails or texts (Fast2SMS) the code. */
 async function otpPost<T>(channel: 'email' | 'phone', path: 'send' | 'verify', body: unknown): Promise<T> {
