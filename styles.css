@@ -3921,6 +3921,17 @@ input[type='search'],
   font-size: 13px;
   color: var(--text-2);
 }
+.app-footer p {
+  margin: 0;
+  line-height: 1.6;
+}
+.app-footer .app-footer-credit {
+  margin-top: 6px;
+  color: var(--text);
+}
+.app-footer-services {
+  font-size: 12px;
+}
 .app-footer a {
   color: var(--primary);
   font-weight: 600;

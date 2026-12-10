@@ -151,7 +151,10 @@ function shell(seller: Seller, navKey: string | undefined, bare: boolean, accoun
         </header>
         <main id="main" tabindex="-1"></main>
         <footer class="app-footer">
-          <p>Powered by <a href="https://shriprocraft.com/" target="_blank" rel="noopener noreferrer">Shri Pro Craft</a></p>
+          <p>© 2026 Mithren Agro. All rights reserved.</p>
+          <p>Mithren Agro is owned and operated by Mithren Agro.</p>
+          <p class="app-footer-credit">Crafted &amp; Engineered by <a href="https://shriprocraft.com/" target="_blank" rel="noopener noreferrer">Shri Pro Craft</a></p>
+          <p class="app-footer-services">Application Development · Technology Infrastructure · Maintenance</p>
         </footer>
       </div>
     </div>`;
