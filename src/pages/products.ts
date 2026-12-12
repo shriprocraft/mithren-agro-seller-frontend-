@@ -7,7 +7,6 @@ import { pageHeader, listingBadge, icon, emptyState, tabs, badge, paginate, page
 import { toast, confirmDialog, saveFile, busyButton } from '../ui/overlay.js';
 import * as api from '../api.js';
 import { availableStock, money, timeAgo, toCsv, listingState } from '../lib.js';
-import { CATEGORIES } from '../data/seed.js';
 import { categoryLabel } from '../catalog.js';
 import type { Product, Variant } from '../types.js';
 
@@ -132,8 +131,12 @@ const page: Page = async ({ root, query, seller, refresh }) => {
   const q = query.get('q') ?? '';
   const category = query.get('category') ?? '';
   const sort = query.get('sort') ?? 'updated';
-  // One request for every product (archived too): the tab counts and the filtered list both come from it.
-  const all = await api.listProducts({ includeArchived: true });
+  // One request for every product (archived too) in an active category: the tab counts and the filtered list both come from it.
+  const [{ shown: all }, categories] = await Promise.all([
+    api.splitProducts({ includeArchived: true }),
+    // The Super Admin's active categories, for the filter.
+    api.sellerCategories.list().then((list) => list.map((c) => c.name)).catch(() => [] as string[]),
+  ]);
   const needle = q.toLowerCase();
   // Tabs follow the product's state including the Super Admin's review (pending, rejected, unlisted).
   const fetched = all
@@ -177,7 +180,7 @@ const page: Page = async ({ root, query, seller, refresh }) => {
         <label class="sr-only" for="pcat">Category</label>
         <select id="pcat" name="category" class="select-inline">
           <option value="">All categories</option>
-          ${CATEGORIES.map((c) => html`<option ${c === category ? raw('selected') : ''}>${c}</option>`)}
+          ${categories.map((c) => html`<option ${c === category ? raw('selected') : ''}>${c}</option>`)}
         </select>
         <label class="sr-only" for="psort">Sort products</label>
         <select id="psort" name="sort" class="select-inline">${SORTS.map(([val, l]) => html`<option value="${val}" ${val === sort ? raw('selected') : ''}>${l}</option>`)}</select>

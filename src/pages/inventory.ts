@@ -33,7 +33,9 @@ const REASON_LABEL: Record<AdjustmentReason, string> = {
 const page: Page = async ({ root, query, seller, refresh }) => {
   const filter = query.get('filter') ?? '';
   const q = (query.get('q') ?? '').trim();
-  const [products, log] = await Promise.all([api.listProducts(), api.listAdjustments()]);
+  // Products in a category the Super Admin switched off are left out, here and in the log.
+  const [{ shown: products, hidden }, adjustments] = await Promise.all([api.splitProducts(), api.listAdjustments()]);
+  const log = adjustments.filter((a) => !hidden.some((p) => p.id === a.productId));
   const readOnly = seller.status === 'suspended';
 
   // Low and out of stock go by what customers can still buy: stock on hand minus what open orders hold.

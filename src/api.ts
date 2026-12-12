@@ -5,6 +5,8 @@
 
 import * as core from './api-core.js';
 import { ApiError } from './errors.js';
+import { currentCategory } from './data/seed.js';
+import { listingState } from './lib.js';
 import { RPC_METHODS, DEMO_RPC_METHODS, type RpcName } from './rpc.js';
 import { fromEightSteps, WIZARD_STEPS, type AccountView, type AdminAction, type ApplicationDocKind, type ApplicationView, type BankInput } from './application.js';
 import type { AdjustmentReason, AppNotification, CommissionRule, InventoryAdjustment, LedgerEntry, OrderStatus, PayoutRequest, Review, Settlement, SubOrder } from './types.js';
@@ -218,6 +220,19 @@ export const listProducts: typeof listLocalProducts = (async (...args: Parameter
   await syncProductsFromBackend();
   return listLocalProducts(...args);
 }) as typeof listLocalProducts;
+/**
+ * The seller's products, split into those to show and those hidden because the Super Admin switched
+ * their category off. Hidden ones stay saved, and show again if the category is switched on. If the
+ * categories can't be loaded, every product shows.
+ */
+export const splitProducts = async (...args: Parameters<typeof listLocalProducts>) => {
+  const [products, open] = await Promise.all([
+    listProducts(...args),
+    sellerCategories.list().then((list) => new Set(list.map((c) => c.name.toLowerCase()))).catch(() => null),
+  ]);
+  const isShown = (p: (typeof products)[number]) => !open || !p.category || open.has(currentCategory(p.category).toLowerCase());
+  return { shown: products.filter(isShown), hidden: products.filter((p) => !isShown(p)) };
+};
 const localGetProduct = rpc('getProduct');
 /** One product, after bringing the backend's copy in (so its review status is current). */
 export const getProduct: typeof localGetProduct = (async (...args: Parameters<typeof localGetProduct>) => {
@@ -539,11 +554,27 @@ export const markNotificationsRead = async (ids?: string[]): Promise<boolean> =>
   return true;
 };
 const localGetDashboard = rpc('getDashboard');
-/** Dashboard figures: from the FastAPI analytics when signed in there, otherwise the portal's own. */
-export const getDashboard = async (days: number): Promise<core.DashboardMetrics> =>
-  sellerSession.isSignedIn()
-    ? toDashboardMetrics(await backendRequest<BackendDashboard>('GET', `seller/analytics/dashboard?days=${days}`, undefined, () => undefined))
-    : localGetDashboard(days);
+/**
+ * Dashboard figures: from the FastAPI analytics when signed in there, otherwise the portal's own.
+ * Product counts and low stock leave out products in categories the Super Admin switched off; sales
+ * and orders keep them.
+ */
+export const getDashboard = async (days: number): Promise<core.DashboardMetrics> => {
+  const [m, hidden] = await Promise.all([
+    sellerSession.isSignedIn()
+      ? backendRequest<BackendDashboard>('GET', `seller/analytics/dashboard?days=${days}`, undefined, () => undefined).then(toDashboardMetrics)
+      : localGetDashboard(days),
+    splitProducts().then((p) => p.hidden).catch(() => []),
+  ]);
+  if (!hidden.length) return m;
+  const hiddenIds = new Set(hidden.flatMap((p) => [p.id, p.backendId]));
+  return {
+    ...m,
+    liveProducts: Math.max(0, m.liveProducts - hidden.filter((p) => listingState(p) === 'approved').length),
+    totalProducts: Math.max(0, m.totalProducts - hidden.length),
+    lowStock: m.lowStock.filter((l) => !hiddenIds.has(l.productId)),
+  };
+};
 export const _demoSimulateNewOrder = rpc('_demoSimulateNewOrder');
 export const _demoAdvanceDelivery = rpc('_demoAdvanceDelivery');
 
@@ -1002,40 +1033,44 @@ export const SERVER_DOC_TYPE: Partial<Record<ApplicationDocKind, string>> = {
   additional: 'additional',
 };
 
-/** The nine categories, as a stand-in when the backend can't be reached (or isn't signed in yet). */
-const FALLBACK_CATEGORIES: SellerCategoryView[] = (
-  [
-    ['spinach', 'Spinach', 'fresh_produce', null],
-    ['vegetables', 'Vegetables', 'fresh_produce', null],
-    ['fruits', 'Fruits', 'fresh_produce', null],
-    // Every document is optional for now: Mithren Agro's own licences cover its products.
-    ['organic-groceries', 'Organic Groceries', 'packaged_food', null],
-    ['oil', 'Oil', 'packaged_food', null],
-    ['cosmetics', 'Cosmetics', 'cosmetics', null],
-    ['fancy-items', 'Fancy Items', 'crafts', null],
-    ['womens-apparel', 'Women Apparels', 'apparel', null],
-    ['fertilizers', 'Fertilizers', 'farm_inputs', null],
-  ] as const
-).map(([slug, name, field_type, required_document]) => ({
-  slug,
-  name,
-  field_type,
-  required_document: required_document as SellerCategoryView['required_document'],
-  required_document_label: required_document ? 'Fertilizer dealer licence' : null,
-  chosen: false,
-  open: true,
-  lock: null,
-}));
+/** Field types by slug, which the public list doesn't give. Any other category uses the packaged food form. */
+const FIELD_TYPE_OF: Record<string, CategoryFieldType> = {
+  spinach: 'fresh_produce',
+  vegetables: 'fresh_produce',
+  fruits: 'fresh_produce',
+  cosmetics: 'cosmetics',
+  'fancy-items': 'crafts',
+  'womens-apparel': 'apparel',
+  fertilizers: 'farm_inputs',
+};
+
+/**
+ * The Super Admin's active categories from the public storefront list, for when the seller's own list
+ * isn't available. Never a list kept in this code, which would bring back categories switched off since.
+ */
+const publicCategories = async (): Promise<SellerCategoryView[]> => {
+  const { categories } = await backendRequest<{ categories: { slug: string; name: string }[] }>('GET', 'catalog/categories', undefined, () => undefined);
+  return categories.map(({ slug, name }) => ({
+    slug,
+    name,
+    field_type: FIELD_TYPE_OF[slug] ?? 'packaged_food',
+    required_document: null,
+    required_document_label: null,
+    chosen: false,
+    open: true,
+    lock: null,
+  }));
+};
 
 export const sellerCategories = {
   /** The Super Admin's active categories, with what each needs and whether it is open to this seller. */
   list: async (): Promise<SellerCategoryView[]> => {
-    if (!sellerSession.isSignedIn()) return FALLBACK_CATEGORIES;
+    if (!sellerSession.isSignedIn()) return publicCategories();
     try {
       return (await backendRequest<{ items: SellerCategoryView[] }>('GET', 'seller/categories', undefined, () => undefined)).items;
     } catch (e) {
-      // No shop details yet (403) or the backend is down: show the usual list.
-      if (e instanceof ApiError && (e.status === 403 || e.status >= 500 || e.status === 0)) return FALLBACK_CATEGORIES;
+      // No shop details yet (403) or that request failed: the public list has the same active categories.
+      if (e instanceof ApiError && (e.status === 403 || e.status >= 500 || e.status === 0)) return publicCategories();
       throw e;
     }
   },

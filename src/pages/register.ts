@@ -381,6 +381,7 @@ const page: Page = async ({ root, account: initialAccount }) => {
     <fieldset class="field" id="f_productTypes" tabindex="-1">
       <legend>Product types and categories<span class="req" aria-hidden="true"> *</span></legend>
       <div class="chip-row">${categories.map((c) => html`<label class="chip"><input type="checkbox" name="productTypes" value="${c.name}" ${data.productTypes.includes(c.name) ? raw('checked') : ''}/><span>${c.name}</span></label>`)}</div>
+      ${categories.length ? '' : html`<p class="hint">Categories couldn’t be loaded. Check your internet connection and reload this page.</p>`}
       <p class="field-error" id="f_productTypes_err" hidden></p>
       ${categories.some((c) => c.required_document)
         ? html`<p class="hint">${categories
@@ -677,7 +678,7 @@ const page: Page = async ({ root, account: initialAccount }) => {
             ? { pan_number: data.pan || null, gstin: data.gstin || null }
             : null;
     if (patch) await withSeller(a, (id) => api.shopDetails.update(id, patch));
-    if (step === 4 && api.sellerSession.isSignedIn()) {
+    if (step === 4 && categories.length && api.sellerSession.isSignedIn()) {
       // The categories this seller sells in, by the Super Admin's slugs.
       const slugs = categories.filter((c) => data.productTypes.includes(c.name)).map((c) => c.slug);
       categories = await api.sellerCategories.save(slugs).catch((e: api.ApiError) => {
