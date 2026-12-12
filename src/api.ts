@@ -220,6 +220,8 @@ export const listProducts: typeof listLocalProducts = (async (...args: Parameter
   await syncProductsFromBackend();
   return listLocalProducts(...args);
 }) as typeof listLocalProducts;
+/** Names of the Super Admin's active categories, in lower case; null when they can't be loaded. */
+const activeCategoryNames = () => sellerCategories.list().then((list) => new Set(list.map((c) => c.name.toLowerCase()))).catch(() => null);
 /**
  * The seller's products, split into those to show and those hidden because the Super Admin switched
  * their category off. Hidden ones stay saved, and show again if the category is switched on. If the
@@ -228,7 +230,7 @@ export const listProducts: typeof listLocalProducts = (async (...args: Parameter
 export const splitProducts = async (...args: Parameters<typeof listLocalProducts>) => {
   const [products, open] = await Promise.all([
     listProducts(...args),
-    sellerCategories.list().then((list) => new Set(list.map((c) => c.name.toLowerCase()))).catch(() => null),
+    activeCategoryNames(),
   ]);
   const isShown = (p: (typeof products)[number]) => !open || !p.category || open.has(currentCategory(p.category).toLowerCase());
   return { shown: products.filter(isShown), hidden: products.filter((p) => !isShown(p)) };
@@ -439,8 +441,15 @@ export const getLedger = async (): Promise<LedgerEntry[]> => {
   const [page, seller] = await Promise.all([backendRequest<BackendEarningsPage>('GET', 'seller/earnings', undefined, () => undefined), getSeller()]);
   return page.items.map((e) => toLedgerEntry(e, seller.id));
 };
-export const getCommissionRules = async (): Promise<CommissionRule[]> =>
-  sellerSession.isSignedIn() ? toCommissionRules(await backendRequest<BackendCommissionRules>('GET', 'seller/earnings/commission-rules', undefined, () => undefined)) : localGetCommissionRules();
+/** Commission rates of the Super Admin's active categories. If the categories can't be loaded, every rate shows. */
+export const getCommissionRules = async (): Promise<CommissionRule[]> => {
+  if (!sellerSession.isSignedIn()) return localGetCommissionRules();
+  const [rules, open] = await Promise.all([
+    backendRequest<BackendCommissionRules>('GET', 'seller/earnings/commission-rules', undefined, () => undefined).then(toCommissionRules),
+    activeCategoryNames(),
+  ]);
+  return open ? rules.filter((r) => open.has(r.category.toLowerCase())) : rules;
+};
 export const listSettlements = async (): Promise<Settlement[]> => {
   if (!sellerSession.isSignedIn()) return localListSettlements();
   const [rows, seller] = await Promise.all([backendRequest<BackendSettlement[]>('GET', 'seller/settlements', undefined, () => undefined), getSeller()]);

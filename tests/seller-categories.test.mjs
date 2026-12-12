@@ -73,3 +73,13 @@ test('products in a switched-off category are hidden from the lists and the dash
   assert.equal((await api.splitProducts()).hidden.length, 0);
   assert.equal((await api.getDashboard(30)).totalProducts, 2);
 });
+
+test('commission rates show for active categories only', async () => {
+  signIn();
+  const rates = { 'seller/earnings/commission-rules': [200, { items: [{ category: 'Fruits', rate_bp: 800 }, { category: 'Cosmetics', rate_bp: 800 }], default_rate_bp: 800 }] };
+  const names = async () => (await api.getCommissionRules()).map((r) => r.category);
+  serve({ ...rates, 'seller/categories': [200, { items: [{ slug: 'fruits', name: 'Fruits' }] }] });
+  assert.deepEqual(await names(), ['Fruits']);
+  serve(rates); // Categories can't be loaded: every rate shows.
+  assert.deepEqual(await names(), ['Fruits', 'Cosmetics']);
+});

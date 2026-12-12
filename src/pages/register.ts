@@ -873,6 +873,7 @@ const page: Page = async ({ root, account: initialAccount }) => {
       toast(`OTP sent to your ${ch === 'email' ? 'email' : 'mobile number'}`);
     }).then(() => refreshInline(el.dataset.inlineSend as Channel)),
   );
+  // The panel is redrawn only when the code is right: redrawing after a wrong one would wipe its error message.
   on(root, 'click', '[data-inline-verify]', (_e, el) =>
     void guarded(el as HTMLButtonElement, 'Checking…', async () => {
       const ch = el.dataset.inlineVerify as Channel;
@@ -887,7 +888,7 @@ const page: Page = async ({ root, account: initialAccount }) => {
       refreshInline(ch);
       $('.form-error', root)!.hidden = true;
       toast('Your OTP verified successfully');
-    }).then(() => refreshInline(el.dataset.inlineVerify as Channel)),
+    }),
   );
 
   on(root, 'click', '[data-send]', (_e, el) =>
