@@ -15,6 +15,8 @@ route('/seller/register', 'Seller registration', async () => (await import('./pa
 route('/seller/sign-in', 'Sign in', async () => (await import('./pages/sign-in.js')).default);
 route('/seller/login', 'Sign in', async () => (await import('./pages/sign-in.js')).default);
 route('/seller/forgot-password', 'Forgot password', async () => (await import('./pages/forgot-password.js')).default);
+route('/seller/terms', 'Seller Terms and Conditions', async () => (await import('./pages/legal.js')).termsPage);
+route('/seller/privacy', 'Privacy Policy', async () => (await import('./pages/legal.js')).privacyPage);
 route('/seller/dashboard', 'Dashboard', async () => (await import('./pages/dashboard.js')).default, 'dashboard');
 route('/seller/products', 'Products', async () => (await import('./pages/products.js')).default, 'products');
 route('/seller/products/new', 'New product', async () => (await import('./pages/product-form.js')).default, 'products');
@@ -65,7 +67,7 @@ const app = $('#app')!;
 let renderToken = 0;
 
 /** Pages reachable without signing in. */
-const PUBLIC_PATHS = ['/seller/sign-in', '/seller/login', '/seller/register', '/seller/forgot-password'];
+const PUBLIC_PATHS = ['/seller/sign-in', '/seller/login', '/seller/register', '/seller/forgot-password', '/seller/terms', '/seller/privacy'];
 
 /** Placeholder for the shell while nobody is signed in (no seller data is shown). */
 const GUEST: Seller = { shopName: '', ownerName: '', brandColor: '#2e7d32', status: 'incomplete', supportEmail: SELLER_SUPPORT_EMAIL } as Seller;

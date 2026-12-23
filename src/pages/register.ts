@@ -544,8 +544,12 @@ const page: Page = async ({ root, account: initialAccount }) => {
         </ul>
       </section>
       <div class="field" id="f_consent" tabindex="-1">
-        <label class="check-row"><input type="checkbox" name="consent" /> <span>I confirm this information is accurate, that any organic claim is truthful and backed by a valid document, and I agree to the seller terms.</span></label>
+        <label class="check-row"><input type="checkbox" name="consent" /> <span>I confirm that the information I have given is correct, and that any organic claim is true and backed by a valid document.</span></label>
         <p class="field-error" id="f_consent_err" hidden></p>
+      </div>
+      <div class="field" id="f_agreeTerms" tabindex="-1">
+        <label class="check-row"><input type="checkbox" name="agreeTerms" /> <span>I have read and agree to the <a href="#/seller/terms" target="_blank" rel="noopener">Seller Terms and Conditions<span class="sr-only"> (opens in a new tab)</span></a> and the <a href="#/seller/privacy" target="_blank" rel="noopener">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a>.</span></label>
+        <p class="field-error" id="f_agreeTerms_err" hidden></p>
       </div>`;
   };
 
@@ -810,7 +814,11 @@ const page: Page = async ({ root, account: initialAccount }) => {
       });
     }
     if (step === 9) {
-      if (!form().querySelector<HTMLInputElement>('[name=consent]')?.checked) return showError('Please confirm the declaration to submit.', { consent: 'Please confirm to submit.' });
+      const ticked = (name: string) => !!form().querySelector<HTMLInputElement>(`[name=${name}]`)?.checked;
+      const unticked: Record<string, string> = {};
+      if (!ticked('consent')) unticked.consent = 'Please confirm that your information is correct.';
+      if (!ticked('agreeTerms')) unticked.agreeTerms = 'Please agree to the Seller Terms and Conditions and the Privacy Policy.';
+      if (Object.keys(unticked).length) return showError('Please tick the boxes above to submit.', unticked);
       return guarded(btn, 'Submitting…', async () => {
         view = await api.application.submit(submitKey());
         try {

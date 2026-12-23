@@ -293,6 +293,7 @@ const SHOTS = process.argv[3];
     await page.check('[name=claimsOrganic][value=no]');
     await next();
     await page.check('[name=consent]');
+    await page.check('[name=agreeTerms]');
     await page.click('form[data-role=step] [type=submit]');
     await page.waitForFunction(() => location.hash === '#/seller');
     await expectText('main', /awaiting review/);

@@ -214,6 +214,7 @@ const PNG = { name: 'cheque.png', mimeType: 'image/png', buffer: Buffer.from([0x
     await next();
     await expectText('#f_consent_err', /confirm/);
     await page.check('[name=consent]');
+    await page.check('[name=agreeTerms]');
     await page.click('form[data-role=step] [type=submit]');
     await page.waitForFunction(() => location.hash === '#/seller');
     await expectText('main', /awaiting review/);
@@ -268,6 +269,7 @@ const PNG = { name: 'cheque.png', mimeType: 'image/png', buffer: Buffer.from([0x
     await page.click('[data-goto="8"]');
     await page.waitForSelector('[name=consent]');
     await page.check('[name=consent]');
+    await page.check('[name=agreeTerms]');
     await page.click('form[data-role=step] [type=submit]');
     await page.waitForFunction(() => location.hash === '#/seller');
     await expectText('main', /awaiting review/);
