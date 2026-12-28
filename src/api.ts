@@ -949,7 +949,7 @@ const productField: FieldFor = (loc) => {
     const k = { price_paise: 'price', mrp_paise: 'mrp', pack_size: 'packSize' }[key] ?? key;
     return `variant_${index}_${k}`;
   }
-  return first === undefined ? undefined : ({ title: 'name', description: 'description', category: 'category' } as Record<string, string>)[first];
+  return first === undefined ? undefined : ({ title: 'name', description: 'description', category: 'category', subcategory_slug: 'subcategory' } as Record<string, string>)[first];
 };
 
 export const products = {
@@ -1086,6 +1086,22 @@ export const sellerCategories = {
   /** Saves the categories this seller sells in: the whole list, or (add) more of them. */
   save: (slugs: string[], add = false) =>
     backendRequest<{ items: SellerCategoryView[] }>('PUT', 'seller/categories', { slugs, add }, () => 'categories').then((r) => r.items),
+};
+
+export interface SubcategoryView {
+  slug: string;
+  name: string;
+}
+
+/** The Super Admin's switched-on subcategories inside one category (by its slug), in their order. */
+export const catalogSubcategories = {
+  list: (categorySlug: string) =>
+    backendRequest<{ subcategories: SubcategoryView[] }>(
+      'GET',
+      `catalog/subcategories?category=${encodeURIComponent(categorySlug)}`,
+      undefined,
+      () => undefined,
+    ).then((r) => r.subcategories.map(({ slug, name }) => ({ slug, name }))),
 };
 
 export const serverDocuments = {

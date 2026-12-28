@@ -174,6 +174,60 @@ const page: Page = async ({ root, params, seller }) => {
           <div class="details-grid">${fields.map(detailInput)}</div>`.value
       : '';
   };
+  // Subcategory: the Super Admin's switched-on list for the chosen category, read from the server, so
+  // one added in the Super Admin Portal shows here without a code change. Hidden when there are none.
+  let subcategory = product.subcategory ?? '';
+  let subOptions: api.SubcategoryView[] = [];
+  let subState: 'none' | 'loading' | 'ready' | 'error' = 'none';
+  let subRequest = 0;
+  const renderSubcategory = () => {
+    const box = $('#subcategory-box', root);
+    if (!box) return;
+    box.hidden = subState === 'none' || (subState === 'ready' && subOptions.length === 0);
+    const label = html`<label for="f_subcategory">Subcategory<span class="req" aria-hidden="true"> *</span></label>`;
+    if (subState === 'loading') {
+      box.innerHTML = html`${label}
+        <select id="f_subcategory" name="subcategory" disabled aria-describedby="f_subcategory_hint"><option>Loading subcategories…</option></select>
+        <p class="hint" id="f_subcategory_hint" role="status">Loading subcategories…</p>`.value;
+    } else if (subState === 'error') {
+      box.innerHTML = html`${label}
+        <p class="field-error" role="alert">Couldn’t load the subcategories. Check your connection and try again.</p>
+        <button type="button" class="btn btn-sm" data-action="retry-subcategories">Try again</button>`.value;
+    } else if (subState === 'ready' && subOptions.length) {
+      box.innerHTML = html`${label}
+        <select id="f_subcategory" name="subcategory" required aria-describedby="f_subcategory_err f_subcategory_hint">
+          <option value="">Select subcategory</option>
+          ${subOptions.map((o) => html`<option value="${o.slug}" ${o.slug === subcategory ? raw('selected') : ''}>${o.name}</option>`)}
+        </select>
+        <p class="hint" id="f_subcategory_hint">Customers find this product inside the subcategory you choose.</p>
+        <p class="field-error" id="f_subcategory_err" hidden></p>`.value;
+    } else {
+      box.innerHTML = '';
+    }
+  };
+  const loadSubcategories = async (categoryName: string) => {
+    const slug = catOf(categoryName)?.slug;
+    const ticket = ++subRequest;
+    subOptions = [];
+    subState = slug ? 'loading' : 'none';
+    renderSubcategory();
+    if (!slug) return;
+    try {
+      const list = await api.catalogSubcategories.list(slug);
+      if (ticket !== subRequest) return; // the seller picked another category meanwhile
+      subOptions = list;
+      subState = 'ready';
+      // A subcategory switched off since, or one from another category, can't be kept.
+      if (!list.some((o) => o.slug === subcategory)) subcategory = '';
+    } catch {
+      if (ticket !== subRequest) return;
+      subState = 'error';
+    }
+    renderSubcategory();
+  };
+  /** Publishing in a category that has subcategories needs one. */
+  const subcategoryMissing = () => subState === 'ready' && subOptions.length > 0 && !subcategory;
+
   const readDetails = () => {
     for (const el of $$<HTMLInputElement>('[data-detail]', root)) details[el.dataset.detail!] = el.value;
     return keepDetails(fieldTypeOf(($('#f_category', root) as HTMLSelectElement | null)?.value ?? product.category), details);
@@ -212,6 +266,7 @@ const page: Page = async ({ root, params, seller }) => {
                 <p class="hint">Shown wherever a product photo isn’t available.</p>
               </div>
             </div>
+            <div class="field" id="subcategory-box" hidden></div>
             ${textarea({ name: 'description', label: 'Description', value: product.description, rows: 4, placeholder: 'Describe the variety, taste and how it is grown', hint: 'Variety, taste, how it’s grown. At least 20 characters to submit.', attrs: 'maxlength="1200"' })}
           </section>
 
@@ -350,6 +405,7 @@ const page: Page = async ({ root, params, seller }) => {
         description: f.description ?? '',
         category: f.category ?? '',
         customCategory: undefined,
+        subcategory: subcategory || undefined,
         emoji: f.emoji ?? '👗',
         variants: variants.map((v) => ({ ...v, sku: v.sku.trim().toUpperCase(), packSize: 1, unit: 'piece' as Unit })),
         origin: '',
@@ -373,6 +429,7 @@ const page: Page = async ({ root, params, seller }) => {
       description: f.description ?? '',
       category: f.category ?? '',
       customCategory: undefined,
+      subcategory: subcategory || undefined,
       emoji: f.emoji ?? '🥬',
       variants: variants.map(({ size: _size, ...v }) => ({ ...v, sku: v.sku.trim().toUpperCase() })),
       origin: f.origin ?? '',
@@ -539,6 +596,7 @@ const page: Page = async ({ root, params, seller }) => {
 
   renderVariants();
   renderDetails(product.category);
+  void loadSubcategories(product.category);
   renderImages();
 
   // Connected from the banner while this form is open: upload the photos picked so far and clear
@@ -649,6 +707,19 @@ const page: Page = async ({ root, params, seller }) => {
     renderPreview();
   });
   on(root, 'change', '#f_category', () => refreshSkus());
+  on(root, 'change', '#f_category', (_e, el) => void loadSubcategories((el as HTMLSelectElement).value));
+  on(root, 'change', '#f_subcategory', (_e, el) => {
+    subcategory = (el as HTMLSelectElement).value;
+    if (!subcategory) return;
+    // Clear only this field's error; others stay until they are fixed.
+    el.removeAttribute('aria-invalid');
+    el.closest('.field')?.classList.remove('has-error');
+    const err = $('#f_subcategory_err', root);
+    if (err) err.hidden = true;
+  });
+  on(root, 'click', '[data-action=retry-subcategories]', () =>
+    void loadSubcategories(($('#f_category', root) as HTMLSelectElement | null)?.value ?? product.category),
+  );
   on(root, 'click', '[data-action=add-variant]', () => {
     variants.push({ id: `v${Date.now().toString(36)}`, label: '', sku: '', packSize: 1, unit: apparel ? 'piece' : 'kg', price: 0, stock: 0 });
     renderVariants();
@@ -743,11 +814,19 @@ const page: Page = async ({ root, params, seller }) => {
       const input = { ...readForm(), images: imagePaths() };
       // The FastAPI catalogue is written first, after the same checks as saving, so a listing the
       // portal would refuse never reaches it. Publish sends it active; Save draft sends it inactive.
+      // A missing subcategory is shown together with the form's other errors.
+      const subErr: Record<string, string> = submit && subcategoryMissing() ? { subcategory: 'Choose a subcategory.' } : {};
       if (submit) {
         const missing = detailErrors(fieldTypeOf(input.category), input.details ?? {});
-        if (Object.keys(missing).length) throw new api.ApiError(422, 'Add the required details for this category.', missing);
+        if (Object.keys(missing).length) throw new api.ApiError(422, 'Add the required details for this category.', { ...missing, ...subErr });
       }
-      await api.checkProduct(input, submit);
+      try {
+        await api.checkProduct(input, submit);
+      } catch (e) {
+        if (e instanceof api.ApiError && e.status === 422 && subErr.subcategory) throw new api.ApiError(422, e.message, { ...e.fieldErrors, ...subErr });
+        throw e;
+      }
+      if (subErr.subcategory) throw new api.ApiError(422, 'Choose a subcategory for this product.', subErr);
       const convert = <T>(build: () => T): T => {
         try {
           return build();

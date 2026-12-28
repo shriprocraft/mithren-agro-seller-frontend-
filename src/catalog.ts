@@ -52,6 +52,8 @@ export interface BackendProduct {
   variants: BackendVariant[];
   images: string[];
   is_active: boolean;
+  /** The subcategory inside the category (GET /catalog/subcategories); null for none. */
+  subcategory_slug?: string | null;
   /** The portal's listing details (see portal-meta.ts), sent with the product so it never exists without them. */
   portal?: Record<string, unknown>;
 }
@@ -60,6 +62,7 @@ interface FormProduct {
   name: string;
   description: string;
   category: string;
+  subcategory?: string;
   /** Uploaded image paths, primary first. */
   images?: string[];
   variants: { label: string; sku: string; size?: ApparelSize; packSize: number; unit: string; price: number; mrp?: number; stock: number }[];
@@ -91,6 +94,7 @@ export function toBackendProduct(p: FormProduct, active: boolean): BackendProduc
     })),
     images: [...(p.images ?? [])],
     is_active: active,
+    subcategory_slug: p.subcategory || null,
   };
 }
 

@@ -99,6 +99,8 @@ export interface Product {
   category: string;
   /** With category "Others": the seller's own name for it, e.g. "Honey". */
   customCategory?: string;
+  /** The subcategory's slug inside the category (from the Super Admin's list), e.g. "rice". */
+  subcategory?: string;
   emoji: string;
   variants: Variant[];
   origin: string;

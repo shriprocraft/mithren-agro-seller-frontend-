@@ -90,6 +90,7 @@ test('apparel maps to a backend body with sizes and integer paise', () => {
     variants: [{ label: 'Size M', sku: 'GV-KRT-M', size: 'M', price_paise: 79950, mrp_paise: 99900, stock: 5 }],
     images: [],
     is_active: true,
+    subcategory_slug: null,
   });
 });
 
@@ -101,6 +102,7 @@ test('produce maps pack size and unit, and drafts are sent inactive', () => {
   assert.equal(body.title, 'Mango');
   assert.equal('description' in body, false);
   assert.equal(body.is_active, false);
+  assert.equal(body.subcategory_slug, null);
   assert.deepEqual(body.variants, [{ label: '1 kg', sku: 'GV-MNG-1K', pack_size: 1, unit: 'kg', price_paise: 34900, stock: 2 }]);
 });
 
@@ -146,4 +148,11 @@ test('uploaded photos are sent in display order, primary first', () => {
   const paths = ['/static/uploads/products/prod_2.png', '/static/uploads/products/prod_1.webp'];
   assert.deepEqual(toBackendProduct(kurti({ images: paths }), true).images, paths);
   assert.deepEqual(toBackendProduct(kurti(), true).images, []);
+});
+
+test('the chosen subcategory goes to the backend, and none sends null', () => {
+  const base = { name: 'Ponni Rice', description: '', category: 'Organic Groceries', variants: [{ label: '1 kg', sku: 'ORG-RICE-1KG', packSize: 1, unit: 'kg', price: 80, stock: 5 }] };
+  assert.equal(toBackendProduct({ ...base, subcategory: 'rice' }, true).subcategory_slug, 'rice');
+  assert.equal(toBackendProduct(base, true).subcategory_slug, null);
+  assert.equal(toBackendUpdate({ ...base, subcategory: 'rice' }, true).subcategory_slug, 'rice');
 });
