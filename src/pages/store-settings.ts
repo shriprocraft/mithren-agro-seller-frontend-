@@ -4,6 +4,7 @@ import type { Page } from '../router.js';
 import { html, raw, on, $, $$, formValues } from '../ui/dom.js';
 import { pageHeader, field, textarea, callout, icon, showFieldErrors, badge, sellerBadge } from '../ui/components.js';
 import { toast } from '../ui/overlay.js';
+import { accountDetailsCard, wireAccountDetails } from './account-details.js';
 import * as api from '../api.js';
 import { fmtDate, SELLER_SUPPORT_EMAIL } from '../lib.js';
 import type { NotificationTopic, NotificationChannel, Seller } from '../types.js';
@@ -200,20 +201,7 @@ ${cats.some((c) => c.required_document) ? html`<p class="muted small">Some categ
           ${saveRow(readOnly)}
         </form>
 
-        <section class="card" id="account">
-          <h2 class="card-title">Account details</h2>
-          <dl class="kv">
-            <div><dt>Owner</dt><dd>${seller.ownerName}</dd></div>
-            <div><dt>Email</dt><dd>${seller.email} ${seller.emailVerified ? badge('Verified', 'green') : badge('Unverified', 'amber')}</dd></div>
-            <div><dt>Phone</dt><dd>${seller.phone} ${seller.phoneVerified ? badge('Verified', 'green') : badge('Unverified', 'amber')}</dd></div>
-            <div><dt>GSTIN</dt><dd class="mono">${seller.gstin ?? '—'}</dd></div>
-            <div><dt>PAN</dt><dd class="mono">${seller.pan ? seller.pan.slice(0, 2) + '•••••' + seller.pan.slice(-3) : '—'}</dd></div>
-            <div><dt>Bank</dt><dd>••••${seller.bank.last4} · ${seller.bank.ifsc} ${seller.bank.verified ? badge('Verified', 'green') : badge('Verification pending', 'amber')}</dd></div>
-          </dl>
-          <p class="muted small">${seller.bank.verified
-            ? html`Legal and bank details are verified, so changes go through <a href="mailto:${SELLER_SUPPORT_EMAIL}">seller support</a> with updated documents.`
-            : html`Bank details are awaiting verification by our team. To change them, upload new bank proof on <a href="#/seller/documents">Documents</a>.`}</p>
-        </section>
+        ${accountDetailsCard()}
       </div>
     </div>`.value;
 
@@ -223,6 +211,7 @@ ${cats.some((c) => c.required_document) ? html`<p class="muted small">Some categ
       : html`<li class="muted">No upcoming holidays.</li>`.value;
   };
   renderHolidays();
+  wireAccountDetails(root, seller);
   if (readOnly) $$('input,select,textarea', root).forEach((el) => ((el as HTMLInputElement).disabled = true));
 
   // The pickup PIN code lives on the server only (it routes pickups to delivery partners).

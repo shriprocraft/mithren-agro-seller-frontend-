@@ -11,12 +11,17 @@ import type { Settlement } from '../types.js';
 import { PAYOUT_FREQUENCIES } from '../application.js';
 
 const page: Page = async ({ root, query, seller, refresh }) => {
-  const [settlements, ledger, payouts, application] = await Promise.all([
+  const [settlements, ledger, payouts, application, serverBank] = await Promise.all([
     api.listSettlements(),
     api.getLedger(),
     api.getPayoutRequests(),
     api.application.get().catch(() => null),
+    // The server's payout account, which the seller can change in Store settings → Account details.
+    api.shopDetails.currentBank().catch(() => null),
   ]);
+  const bankLine = serverBank
+    ? `${serverBank.account_holder_name} · ••••${serverBank.last_4_digits} · ${serverBank.ifsc_code}`
+    : `${seller.bank.accountName} · ••••${seller.bank.last4} · ${seller.bank.ifsc}`;
   // The cycle the seller chose in registration Step 7. Sellers who registered before the choice existed stay weekly.
   const cycle = application?.data.payoutFrequency === 'fortnightly' ? 'fortnightly' : 'weekly';
   const cycleLabel = cycle === 'weekly' ? 'Weekly, for entries eligible by Sunday' : PAYOUT_FREQUENCIES.find((f) => f[0] === cycle)![1];
@@ -49,12 +54,12 @@ const page: Page = async ({ root, query, seller, refresh }) => {
     <section class="card">
       <div class="card-head"><h2 class="card-title">Payout schedule</h2></div>
       <dl class="kv kv-inline">
-        <div><dt>Bank account</dt><dd>${seller.bank.accountName} · ••••${seller.bank.last4} · ${seller.bank.ifsc} ${seller.bank.verified ? badge('Verified', 'green') : badge('Verification pending', 'amber')}</dd></div>
+        <div><dt>Bank account</dt><dd>${bankLine}${serverBank ? '' : html` ${seller.bank.verified ? badge('Verified', 'green') : badge('Verification pending', 'amber')}`}</dd></div>
         <div><dt>Cycle</dt><dd>${cycleLabel}</dd></div>
         <div><dt>Method</dt><dd>Manual bank transfer with UTR reference <span class="muted small">(automated payouts need a configured payout provider)</span></dd></div>
         <div><dt>Payout requests</dt><dd>${payoutsOn ? 'Enabled — minimum ₹500, reviewed by the platform' : 'Not enabled for your account'}</dd></div>
       </dl>
-      <p class="muted small">To change bank details, upload new bank proof on <a href="#/seller/documents">Documents</a>. Changes are re-verified before the next payout.</p>
+      <p class="muted small">To change bank details, edit them in <a href="#/seller/store-settings">Store settings → Account details</a> and upload new bank proof on <a href="#/seller/documents">Documents</a>. Changes are checked before the next payout.</p>
     </section>
 
     <section class="card" aria-labelledby="st-h">

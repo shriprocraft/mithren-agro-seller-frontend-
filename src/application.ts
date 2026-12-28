@@ -546,7 +546,8 @@ export function canUpload(status: ApplicationStatus, kind: ApplicationDocKind): 
       // Category documents can be added while waiting: they open categories after approval.
       return ['additional', 'fssai', 'fertilizer_licence'].includes(kind);
     case 'approved':
-      return ['organic_cert', 'organic_evidence', 'additional', 'logo', 'fssai', 'fertilizer_licence'].includes(kind);
+      // PAN, GST and bank proof too: an approved seller can replace those details in Store settings.
+      return ['organic_cert', 'organic_evidence', 'additional', 'logo', 'fssai', 'fertilizer_licence', 'pan', 'gst', 'bank_proof'].includes(kind);
     case 'suspended':
       return kind === 'additional';
     default:

@@ -906,6 +906,14 @@ export const shopDetails = {
     sellerSession.isSignedIn()
       ? backendRequest<ShopDetailsView & { pickup_address?: string | null; pickup_pincode?: string | null }>('GET', 'seller/shop-details', undefined, () => undefined).catch(() => null)
       : Promise.resolve(null),
+  /** GET /api/v1/seller/bank-details: holder, IFSC and last four digits (null when none is saved or not signed in). */
+  currentBank: () =>
+    sellerSession.isSignedIn()
+      ? backendRequest<BankDetailsView>('GET', 'seller/bank-details', undefined, () => undefined).catch((e) => {
+          if (e instanceof ApiError && e.status === 404) return null;
+          throw e;
+        })
+      : Promise.resolve(null),
   /** Step 6: POST /api/v1/seller/bank-details/{seller_id}. Creates or replaces the payout account. */
   saveBank: (sellerId: string, input: BankDetailsInput) =>
     backendRequest<BankDetailsView>('POST', `seller/bank-details/${encodeURIComponent(sellerId)}`, input, shopField),

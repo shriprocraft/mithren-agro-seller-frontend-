@@ -4791,3 +4791,21 @@ button[aria-busy='true'] {
 .legal-body li + li {
   margin-top: 4px;
 }
+
+/* Store settings → Account details: the edit form's two groups. */
+.fieldset-plain {
+  border: 0;
+  margin: 16px 0;
+  padding: 0;
+  min-width: 0;
+}
+.card-subtitle {
+  padding: 0;
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.fieldset-plain > p {
+  margin: 0 0 12px;
+}
