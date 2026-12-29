@@ -120,9 +120,9 @@ const CATEGORY_CODES: Record<string, string> = {
   'Women Apparels': 'APP',
   Fertilizers: 'FRZ',
 };
-const UNIT_CODES: Record<string, string> = { g: 'G', kg: 'KG', bunch: 'BN', piece: 'PC', box: 'BX' };
+const UNIT_CODES: Record<string, string> = { g: 'G', kg: 'KG', ml: 'ML', l: 'L', bunch: 'BN', piece: 'PC', box: 'BX' };
 // Pack words say nothing about the product, so they don't name it.
-const PACK_WORDS = new Set(['G', 'GM', 'GMS', 'GRAM', 'GRAMS', 'KG', 'KGS', 'BUNCH', 'PIECE', 'PIECES', 'PCS', 'BOX', 'PACK', 'SIZE', 'FREE', 'ML', 'LITRE']);
+const PACK_WORDS = new Set(['G', 'GM', 'GMS', 'GRAM', 'GRAMS', 'KG', 'KGS', 'BUNCH', 'PIECE', 'PIECES', 'PCS', 'BOX', 'PACK', 'SIZE', 'FREE', 'ML', 'LITRE', 'LITRES', 'LITER', 'LITERS', 'LTR', 'LTRS']);
 
 /** The product's main word: the last word of 3+ letters that isn't a pack word, e.g. "Cotton Kurti" -> KURTI. */
 function nameCode(name: string): string {

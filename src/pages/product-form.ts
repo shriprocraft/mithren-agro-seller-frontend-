@@ -14,7 +14,7 @@ import { APPAREL_SIZES, categoryKind, generateSku, toBackendProduct, toBackendUp
 import { portalMetaOf } from '../portal-meta.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const UNITS: Unit[] = ['g', 'kg', 'bunch', 'piece', 'box'];
+const UNITS: Unit[] = ['g', 'kg', 'ml', 'l', 'bunch', 'piece', 'box'];
 const EMOJIS = ['🥭', '🍌', '🍅', '🥬', '🥕', '🌿', '🌱', '🫛', '🍈', '🥑', '🍎', '🍊', '🍇', '🍓', '🥒', '🥦', '🧅', '🧄', '🥔', '🌽', '🫑', '🍆', '🌻', '👗', '👚', '👜', '💍', '🧣'];
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];

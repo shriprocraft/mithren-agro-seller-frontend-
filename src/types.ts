@@ -4,7 +4,7 @@
 /** Seller account status is the application status: one model, controlled by the server. */
 export type SellerStatus = import('./application.js').ApplicationStatus;
 
-export type Unit = 'g' | 'kg' | 'bunch' | 'piece' | 'box';
+export type Unit = 'g' | 'kg' | 'ml' | 'l' | 'bunch' | 'piece' | 'box';
 
 export interface WorkingHours {
   day: 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';

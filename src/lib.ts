@@ -104,7 +104,7 @@ export const SETTLEMENT_LABEL: Record<SettlementState, string> = {
 
 export { APPLICATION_STATUS_LABEL as SELLER_STATUS_LABEL } from './application.js';
 
-export const UNIT_LABEL: Record<Unit, string> = { g: 'grams', kg: 'kilograms', bunch: 'bunch', piece: 'piece', box: 'box' };
+export const UNIT_LABEL: Record<Unit, string> = { g: 'grams', kg: 'kilograms', ml: 'millilitres (ml)', l: 'litres (L)', bunch: 'bunch', piece: 'piece', box: 'box' };
 
 // ---------- order flow ----------
 /** Transitions a seller may perform. In-transit and delivered are set by the delivery workflow. */

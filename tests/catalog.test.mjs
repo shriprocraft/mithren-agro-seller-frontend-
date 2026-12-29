@@ -121,6 +121,8 @@ test('SKUs come from category, product name and size or pack', () => {
   assert.equal(generateSku('Fruits', 'Alphonso Mango 1 kg', { packSize: 1.5, unit: 'kg' }), 'FRT-MANGO-1P5KG');
   assert.equal(generateSku('Spinach', 'Fresh Palak bunch', { packSize: 1, unit: 'bunch' }), 'SPN-PALAK-1BN');
   assert.equal(generateSku('Oil', '12 34', { packSize: 1, unit: 'box' }), 'OIL-ITEM-1BX');
+  assert.equal(generateSku('Oil', 'Cold pressed groundnut 1 litre', { packSize: 1, unit: 'l' }), 'OIL-GROUNDNUT-1L');
+  assert.equal(generateSku('Oil', 'Sesame 500 ml', { packSize: 500, unit: 'ml' }), 'OIL-SESAME-500ML');
 });
 
 test('generated SKUs avoid ones already in use and stay valid', () => {

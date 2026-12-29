@@ -27,10 +27,11 @@ const detailText = (key: string, value: string) => {
 const row = (label: string, value: string | Raw | undefined) => html`<div><dt>${label}</dt><dd>${value === '' || value === undefined ? '—' : value}</dd></div>`;
 
 const PLURAL: Record<string, string> = { bunch: 'bunches', piece: 'pieces', box: 'boxes' };
-/** What a variant is: a size for apparel, otherwise a pack such as "500 g", "1 kg" or "12 pieces". */
+/** What a variant is: a size for apparel, otherwise a pack such as "500 g", "1 kg", "500 ml", "1 L" or "12 pieces". */
 const variantKind = (apparel: boolean, v: Variant) => {
   if (apparel) return v.size ?? '—';
-  if (v.unit === 'g' || v.unit === 'kg') return `${v.packSize} ${v.unit}`;
+  if (v.unit === 'g' || v.unit === 'kg' || v.unit === 'ml') return `${v.packSize} ${v.unit}`;
+  if (v.unit === 'l') return `${v.packSize} L`;
   return `${v.packSize} ${v.packSize === 1 ? v.unit : (PLURAL[v.unit] ?? v.unit)}`;
 };
 
