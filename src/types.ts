@@ -101,6 +101,8 @@ export interface Product {
   customCategory?: string;
   /** The subcategory's slug inside the category (from the Super Admin's list), e.g. "rice". */
   subcategory?: string;
+  /** The seller's own product ID, e.g. MTH0090; unique within the shop. */
+  productCode?: string | null;
   emoji: string;
   variants: Variant[];
   origin: string;

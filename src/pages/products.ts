@@ -142,7 +142,7 @@ const page: Page = async ({ root, query, seller, refresh }) => {
   const fetched = all
     .filter((p) => (status === 'archived' ? p.archived : !p.archived && (!status || listingState(p) === status)))
     .filter((p) => !category || p.category === category)
-    .filter((p) => !needle || p.name.toLowerCase().includes(needle) || p.variants.some((v) => v.sku.toLowerCase().includes(needle)));
+    .filter((p) => !needle || p.name.toLowerCase().includes(needle) || (p.productCode ?? '').toLowerCase().includes(needle) || p.variants.some((v) => v.sku.toLowerCase().includes(needle)));
   const countFor = (s: string) => (s === '' ? all.filter((p) => !p.archived).length : all.filter((p) => listingState(p) === s).length);
   const readOnly = seller.status === 'suspended';
 
@@ -175,7 +175,7 @@ const page: Page = async ({ root, query, seller, refresh }) => {
         <div class="search">
           ${icon('search', 16)}
           <label class="sr-only" for="pq">Search products</label>
-          <input id="pq" name="q" type="search" placeholder="Search by product name or SKU" value="${q}" autocomplete="off" />
+          <input id="pq" name="q" type="search" placeholder="Search by product name, product ID or SKU" value="${q}" autocomplete="off" />
         </div>
         <label class="sr-only" for="pcat">Category</label>
         <select id="pcat" name="category" class="select-inline">
@@ -361,8 +361,8 @@ const page: Page = async ({ root, query, seller, refresh }) => {
   });
 
   on(root, 'click', '[data-action=export]', () => {
-    const rows: (string | number)[][] = [['product', 'category', 'status', 'variant', 'sku', 'price', 'mrp', 'stock']];
-    for (const p of all) for (const vr of p.variants) rows.push([p.name, categoryLabel(p), p.archived ? 'archived' : p.status, vr.label, vr.sku, vr.price, vr.mrp ?? '', vr.stock]);
+    const rows: (string | number)[][] = [['product', 'product_id', 'category', 'status', 'variant', 'sku', 'price', 'mrp', 'stock']];
+    for (const p of all) for (const vr of p.variants) rows.push([p.name, p.productCode ?? '', categoryLabel(p), p.archived ? 'archived' : p.status, vr.label, vr.sku, vr.price, vr.mrp ?? '', vr.stock]);
     saveFile(`products-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows));
   });
 };
@@ -380,7 +380,7 @@ function row(p: Product, readOnly: boolean) {
     <td>
       <a class="prod-cell" href="#/seller/products/${p.id}">
         <span class="prod-thumb" aria-hidden="true">${p.images?.length ? html`<img src="${api.imageUrl(p.images[0]!)}" alt="" loading="lazy" />` : p.emoji}</span>
-        <span><strong>${p.name}</strong><span class="muted small">${categoryLabel(p)}${p.organicClaim === 'certified' ? ' · Certified organic' : p.organicClaim === 'in_conversion' ? ' · In conversion' : ''}</span></span>
+        <span><strong>${p.name}</strong><span class="muted small">${p.productCode ? html`<span class="mono">${p.productCode}</span> · ` : ''}${categoryLabel(p)}${p.organicClaim === 'certified' ? ' · Certified organic' : p.organicClaim === 'in_conversion' ? ' · In conversion' : ''}</span></span>
       </a>
     </td>
     <td>${listingBadge(listingState(p))}${p.review?.status === 'rejected' && p.review.reason ? html`<span class="muted small block" title="${p.review.reason}">${p.review.reason.length > 60 ? `${p.review.reason.slice(0, 60)}…` : p.review.reason}</span>` : ''}</td>

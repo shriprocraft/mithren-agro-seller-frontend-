@@ -54,6 +54,8 @@ export interface BackendProduct {
   is_active: boolean;
   /** The subcategory inside the category (GET /catalog/subcategories); null for none. */
   subcategory_slug?: string | null;
+  /** The seller's own product ID; null removes it. Left out: unchanged. */
+  product_code?: string | null;
   /** The portal's listing details (see portal-meta.ts), sent with the product so it never exists without them. */
   portal?: Record<string, unknown>;
 }
@@ -63,6 +65,8 @@ interface FormProduct {
   description: string;
   category: string;
   subcategory?: string;
+  /** The product ID box: a value, null when the seller emptied it, undefined to leave it alone. */
+  productCode?: string | null;
   /** Uploaded image paths, primary first. */
   images?: string[];
   variants: { label: string; sku: string; size?: ApparelSize; packSize: number; unit: string; price: number; mrp?: number; stock: number }[];
@@ -95,6 +99,7 @@ export function toBackendProduct(p: FormProduct, active: boolean): BackendProduc
     images: [...(p.images ?? [])],
     is_active: active,
     subcategory_slug: p.subcategory || null,
+    ...(p.productCode !== undefined ? { product_code: p.productCode ? p.productCode.trim().toUpperCase() : null } : {}),
   };
 }
 

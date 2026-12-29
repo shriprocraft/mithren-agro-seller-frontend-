@@ -257,6 +257,7 @@ const page: Page = async ({ root, params, seller }) => {
           <section class="card">
             <h2 class="card-title">Basics</h2>
             ${field({ name: 'name', label: 'Product name', value: product.name, required: true, placeholder: 'Enter the product name, e.g. Alphonso Mango', attrs: 'maxlength="80" autocomplete="off"' })}
+            ${field({ name: 'productCode', label: 'Product ID', value: product.productCode ?? '', placeholder: 'e.g. MTH0601', hint: 'Your own code for this product, e.g. MTH0601. Each product needs a different one. Optional.', attrs: 'maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z0-9][A-Za-z0-9\\-]{2,31}" title="3 to 32 letters, numbers or hyphens"' })}
             ${field({ name: 'slug', label: 'URL slug', value: product.slug, required: true, placeholder: 'product-name-in-lowercase', hint: 'Used in the storefront link. Lowercase letters, numbers and hyphens.', attrs: 'maxlength="80"' })}
             <div class="row-2">
               ${categoryField()}
@@ -392,6 +393,15 @@ const page: Page = async ({ root, params, seller }) => {
       )}</div>`.value;
   };
 
+  /**
+   * The Product ID box as saved: the typed code, or null when the seller emptied a code the product had.
+   * Empty with no code before: left out, so a product never loses an ID it wasn't shown with.
+   */
+  const codeOf = (typed: string | undefined): string | null | undefined => {
+    const code = (typed ?? '').trim().toUpperCase();
+    if (code) return code;
+    return product.productCode ? null : undefined;
+  };
   const readForm = (): api.ProductInput => {
     const f = formValues(form);
     const months = $$<HTMLInputElement>('input[name=month]:checked', form).map((m) => Number(m.value));
@@ -406,6 +416,7 @@ const page: Page = async ({ root, params, seller }) => {
         category: f.category ?? '',
         customCategory: undefined,
         subcategory: subcategory || undefined,
+        productCode: codeOf(f.productCode),
         emoji: f.emoji ?? '👗',
         variants: variants.map((v) => ({ ...v, sku: v.sku.trim().toUpperCase(), packSize: 1, unit: 'piece' as Unit })),
         origin: '',
@@ -430,6 +441,7 @@ const page: Page = async ({ root, params, seller }) => {
       category: f.category ?? '',
       customCategory: undefined,
       subcategory: subcategory || undefined,
+      productCode: codeOf(f.productCode),
       emoji: f.emoji ?? '🥬',
       variants: variants.map(({ size: _size, ...v }) => ({ ...v, sku: v.sku.trim().toUpperCase() })),
       origin: f.origin ?? '',

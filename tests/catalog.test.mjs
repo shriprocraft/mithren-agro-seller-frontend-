@@ -158,3 +158,10 @@ test('the chosen subcategory goes to the backend, and none sends null', () => {
   assert.equal(toBackendProduct(base, true).subcategory_slug, null);
   assert.equal(toBackendUpdate({ ...base, subcategory: 'rice' }, true).subcategory_slug, 'rice');
 });
+
+test('the product ID goes to the backend in capitals; emptied sends null; untouched is left out', () => {
+  const base = { name: 'Ponni Rice', description: '', category: 'Organic Groceries', variants: [{ label: '1 kg', sku: 'ORG-RICE-1KG', packSize: 1, unit: 'kg', price: 80, stock: 5 }] };
+  assert.equal(toBackendProduct({ ...base, productCode: ' mth0601 ' }, true).product_code, 'MTH0601');
+  assert.equal(toBackendUpdate({ ...base, productCode: null }, true).product_code, null);
+  assert.equal('product_code' in toBackendUpdate(base, true), false);
+});

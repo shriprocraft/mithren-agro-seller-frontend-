@@ -367,6 +367,8 @@ export interface BackendCatalogProduct {
   updated_at: string;
   /** The subcategory inside the category, when the seller chose one. */
   subcategory_slug?: string | null;
+  /** The seller's own product ID, e.g. MTH0090. */
+  product_code?: string | null;
   /** The portal's listing details saved on the backend; {} until a portal saves them. */
   portal?: PortalMeta;
   /** The Super Admin Portal's review (pending until approved; rejected with a reason; unlisted). */
@@ -437,6 +439,7 @@ export function syncBackendProducts(items: BackendCatalogProduct[]) {
           description: b.description ?? existing.description,
           category: b.category,
           subcategory: b.subcategory_slug ?? undefined,
+          productCode: b.product_code ?? undefined,
           images: b.images,
           variants,
           updatedAt: b.updated_at > existing.updatedAt ? b.updated_at : existing.updatedAt,
@@ -453,6 +456,7 @@ export function syncBackendProducts(items: BackendCatalogProduct[]) {
           description: b.description ?? '',
           category: b.category,
           ...(b.subcategory_slug ? { subcategory: b.subcategory_slug } : {}),
+          ...(b.product_code ? { productCode: b.product_code } : {}),
           emoji: '📦',
           variants,
           origin: '',

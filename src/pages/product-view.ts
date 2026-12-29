@@ -125,6 +125,7 @@ const page: Page = async ({ root, params, seller }) => {
               </table></div>`
             : html`<p class="muted">No variants yet.</p>`}
           <dl class="kv kv-inline">
+            ${row('Product ID', p.productCode ?? '')}
             ${row('Price', prices.length ? (lowest === highest ? money(lowest) : `${money(lowest)} – ${money(highest)}`) : '')}
             ${row('Total stock', String(totalStock))}
             ${row('Order quantity', `${p.minQty} to ${p.maxQty} per order`)}

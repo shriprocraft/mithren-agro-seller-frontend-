@@ -952,12 +952,14 @@ export interface BackendProductView {
 
 /** Backend field path -> product form field, so errors highlight the right input. */
 const productField: FieldFor = (loc) => {
-  const [, first, index, key] = loc.map(String);
+  // Validation errors say ["body", "variants", 0, "sku"]; other errors name just the field, e.g. ["product_code"].
+  const parts = loc.map(String);
+  const [first, index, key] = parts[0] === 'body' ? parts.slice(1) : parts;
   if (first === 'variants' && index !== undefined && key !== undefined) {
     const k = { price_paise: 'price', mrp_paise: 'mrp', pack_size: 'packSize' }[key] ?? key;
     return `variant_${index}_${k}`;
   }
-  return first === undefined ? undefined : ({ title: 'name', description: 'description', category: 'category', subcategory_slug: 'subcategory' } as Record<string, string>)[first];
+  return first === undefined ? undefined : ({ title: 'name', description: 'description', category: 'category', subcategory_slug: 'subcategory', product_code: 'productCode' } as Record<string, string>)[first];
 };
 
 export const products = {
